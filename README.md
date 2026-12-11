@@ -98,6 +98,20 @@ systemctl show fprintd -p DeviceAllow
 应能看到 `FP_GAOKUN3_FPCMD=/dev/gaokun3_fpcmd`，以及两个设备节点的放行
 规则。
 
+## Desktop 内核迁移与 GPIO 编号
+
+更新后的 libfprint-gaokun 会在初始化前显式选择 Goodix GDIX5125，因此不再依赖内核默认选择传感器。旧版 libfprint 在 gaokun3/linux 的兼容性补丁仍存在时也可以继续使用。
+
+默认 GPIO 路径仍然是 `/dev/gpiochip4`。新版 libfprint 支持环境变量 `FP_GAOKUN3_GPIOCHIP`，如果更换内核后编号变化，先用 `gpioinfo` 或 `gpiodetect` 确认控制器 label 为 `f100000.pinctrl` 且有 230 条线，再通过 `sudo systemctl edit fprintd` 添加本地 drop-in。例如确认设备为 gpiochip5 后：
+
+```ini
+[Service]
+Environment=FP_GAOKUN3_GPIOCHIP=/dev/gpiochip5
+DeviceAllow=/dev/gpiochip5 rw
+```
+
+执行 `sudo systemctl daemon-reload` 后重启 fprintd。不要为解决编号变化而跳过驱动的控制器身份校验，也不需要放行所有 GPIO 设备。现有编号未变化时不用修改配置。
+
 ## PAM 集成
 
 见 `PAM.md`。默认不启用指纹登录；确认 `fprintd-enroll` / `fprintd-verify`
